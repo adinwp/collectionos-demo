@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import streamlit as st
+import altair as alt
 
 st.set_page_config(page_title="CollectionOS Demo", page_icon="📊", layout="wide")
 
@@ -111,6 +112,18 @@ kept_rate = (filtered_payments["status"] == "Paid").mean() if len(filtered_payme
 def kpi_card(label, value, sub):
     return f'<div class="kpi-card"><div class="kpi-label">{label}</div><div class="kpi-value">{value}</div><div class="kpi-sub">{sub}</div></div>'
 
+
+def light_bar_chart(data, x, y, color=None, sort=None, y_format=None):
+    chart = alt.Chart(data.reset_index()).mark_bar(cornerRadiusTopLeft=5, cornerRadiusTopRight=5).encode(
+        x=alt.X(x, sort=sort, axis=alt.Axis(labelAngle=0, labelColor="#667085", title=None, domainColor="#dfe4ee", tickColor="#dfe4ee")),
+        y=alt.Y(y, axis=alt.Axis(format=y_format or ".2s", labelColor="#667085", title=None, gridColor="#edf0f5", domain=False)),
+        tooltip=[alt.Tooltip(x, title=x.replace("_", " ").title()), alt.Tooltip(y, format=",.0f", title=y.replace("_", " ").title())],
+        color=alt.Color(color, scale=alt.Scale(range=["#3157d5", "#8bbcf2"])) if color else alt.value("#3157d5"),
+    ).properties(height=280, background="white").configure_view(stroke=None).configure_legend(
+        title=None, labelColor="#667085", orient="bottom"
+    )
+    return chart
+
 kpi = st.columns(6, gap="small")
 kpi[0].markdown(kpi_card("Accounts", f"{len(filtered):,}", "active portfolio"), unsafe_allow_html=True)
 kpi[1].markdown(kpi_card("Outstanding", f"Rp {filtered['outstanding'].sum()/1e6:,.1f}M", "filtered exposure"), unsafe_allow_html=True)
@@ -126,11 +139,13 @@ with tab1:
     with left:
         st.markdown('<div class="section-title">PTP vs Paid by Client</div>', unsafe_allow_html=True)
         by_client = filtered_payments.merge(filtered[["account_id", "client_name"]], on="account_id", how="left").groupby("client_name")[["ptp_amount", "paid_amount"]].sum()
-        st.bar_chart(by_client)
+        by_client_long = by_client.reset_index().melt("client_name", var_name="series", value_name="value")
+        st.altair_chart(light_bar_chart(by_client_long.set_index("client_name"), "client_name", "value", "series"), width="stretch")
     with right:
         st.markdown('<div class="section-title">Outstanding by Aging Bucket</div>', unsafe_allow_html=True)
         aging = filtered.groupby("bucket")["outstanding"].sum().reindex(BUCKETS).fillna(0)
-        st.bar_chart(aging)
+        aging_chart = aging.rename("outstanding").reset_index()
+        st.altair_chart(light_bar_chart(aging_chart.set_index("bucket"), "bucket", "outstanding", sort=BUCKETS), width="stretch")
 
 with tab2:
     st.markdown('<div class="section-title">Collector Performance</div>', unsafe_allow_html=True)
