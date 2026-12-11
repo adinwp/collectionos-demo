@@ -1,0 +1,7 @@
+__pycache__/
+.streamlit/secrets.toml
+*.pyc
+.DS_Store
+client_data/
+users.csv
+*.env
