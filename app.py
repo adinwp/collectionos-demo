@@ -34,7 +34,10 @@ st.markdown("""
     div[data-testid="stTabs"] [data-baseweb="tab-list"] { gap:4px; }
     div[data-testid="stTabs"] button,
     div[data-testid="stTabs"] button p,
-    div[data-testid="stTabs"] [data-baseweb="tab"] { font-weight:600 !important; color:#667085 !important; opacity:1 !important; }
+    div[data-testid="stTabs"] button span,
+    div[data-testid="stTabs"] button div,
+    div[data-testid="stTabs"] [data-baseweb="tab"],
+    div[data-testid="stTabs"] [role="tab"] { font-weight:600 !important; color:#475467 !important; opacity:1 !important; }
     div[data-testid="stTabs"] button:hover,
     div[data-testid="stTabs"] button:hover p,
     div[data-testid="stTabs"] [data-baseweb="tab"]:hover { color:#3157d5 !important; }
