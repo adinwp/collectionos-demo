@@ -31,8 +31,16 @@ st.markdown("""
     .kpi-value { color:var(--ink); font-size:25px; font-weight:700; margin-top:10px; letter-spacing:-.7px; }
     .kpi-sub { color:#98a2b3; font-size:11px; margin-top:5px; }
     .section-title { color:var(--ink); font-size:17px; font-weight:700; margin:4px 0 10px; }
-    div[data-testid="stTabs"] button { font-weight:600; color:#667085; }
-    div[data-testid="stTabs"] button[aria-selected="true"] { color:#3157d5; }
+    div[data-testid="stTabs"] [data-baseweb="tab-list"] { gap:4px; }
+    div[data-testid="stTabs"] button,
+    div[data-testid="stTabs"] button p,
+    div[data-testid="stTabs"] [data-baseweb="tab"] { font-weight:600 !important; color:#667085 !important; opacity:1 !important; }
+    div[data-testid="stTabs"] button:hover,
+    div[data-testid="stTabs"] button:hover p,
+    div[data-testid="stTabs"] [data-baseweb="tab"]:hover { color:#3157d5 !important; }
+    div[data-testid="stTabs"] button[aria-selected="true"],
+    div[data-testid="stTabs"] button[aria-selected="true"] p,
+    div[data-testid="stTabs"] [aria-selected="true"] { color:#3157d5 !important; }
     div[data-testid="stDataFrame"] { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
     .stDownloadButton button { border-radius:10px; border:1px solid #cbd5ff; color:#3157d5; background:#f7f8ff; font-weight:600; }
     footer { visibility:hidden; }
