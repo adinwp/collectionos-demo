@@ -1,8 +1,16 @@
-# CollectionOS Demo v0.1
+# CollectionOS Lite Demo v0.2
 
-Public demo for collection performance, PTP monitoring, and reconciliation.
+Public demo for collection performance, PTP monitoring, reconciliation, and privacy-first CSV preview.
 
-All data is generated synthetically at runtime. Do not upload real customer, borrower, client, credential, or payment data.
+The default dataset is generated synthetically at runtime. The optional CSV mode processes files in the active Streamlit session only and does not persist uploads. For a public demo, use synthetic or anonymized data only—never upload real customer, borrower, client, credential, or payment data.
+
+## Supported CSV columns
+
+Portfolio CSV requires: `account_id`, `client_name`, `outstanding`, `bucket`, `collector`.
+
+Payment CSV is optional and requires: `account_id`, `ptp_amount`, `paid_amount`, `status`.
+
+The reconciliation report can be downloaded from the Reconciliation tab.
 
 ## Run locally
 

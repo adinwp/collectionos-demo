@@ -52,6 +52,8 @@ st.markdown("""
 
 CLIENTS = ["Arunika Finance", "DanaPrima", "Lentera Kredit", "Nusantara Modal"]
 BUCKETS = ["1-30", "31-90", "91-180", ">180", "Write Off"]
+PORTFOLIO_COLUMNS = {"account_id", "client_name", "outstanding", "bucket", "collector"}
+PAYMENT_COLUMNS = {"account_id", "ptp_amount", "paid_amount", "status"}
 
 
 @st.cache_data
@@ -90,10 +92,52 @@ def make_demo_data(seed=42):
 
 portfolio, trail, payments = make_demo_data()
 
+
+def read_csv_upload(uploaded_file, required_columns, label):
+    if uploaded_file is None:
+        return None, None
+    try:
+        frame = pd.read_csv(uploaded_file)
+    except Exception as exc:
+        return None, f"{label} tidak bisa dibaca: {exc}"
+    missing = sorted(required_columns - set(frame.columns))
+    if missing:
+        return None, f"{label} kurang kolom: {', '.join(missing)}"
+    return frame, None
+
+
+def normalize_uploaded_data(uploaded_portfolio, uploaded_payment):
+    uploaded_portfolio, portfolio_error = read_csv_upload(uploaded_portfolio, PORTFOLIO_COLUMNS, "Portfolio CSV")
+    uploaded_payment, payment_error = read_csv_upload(uploaded_payment, PAYMENT_COLUMNS, "Payment CSV")
+    errors = [error for error in [portfolio_error, payment_error] if error]
+    if errors:
+        return None, None, None, errors
+    if uploaded_portfolio is None:
+        return None, None, None, ["Upload portfolio CSV untuk memulai analisis."]
+
+    uploaded_portfolio = uploaded_portfolio.copy()
+    uploaded_portfolio["outstanding"] = pd.to_numeric(uploaded_portfolio["outstanding"], errors="coerce")
+    uploaded_portfolio = uploaded_portfolio.dropna(subset=["account_id", "outstanding"])
+    if uploaded_payment is None:
+        uploaded_payment = pd.DataFrame(columns=["account_id", "ptp_amount", "paid_amount", "status", "collector"])
+    uploaded_payment = uploaded_payment.copy()
+    for column in ["ptp_amount", "paid_amount"]:
+        uploaded_payment[column] = pd.to_numeric(uploaded_payment[column], errors="coerce").fillna(0)
+    if "collector" not in uploaded_payment:
+        uploaded_payment["collector"] = uploaded_payment["account_id"].map(
+            uploaded_portfolio.set_index("account_id")["collector"]
+        ).fillna("Unassigned")
+    uploaded_payment = uploaded_payment[uploaded_payment["account_id"].isin(uploaded_portfolio["account_id"])]
+    uploaded_trail = pd.DataFrame(columns=["account_id", "collector", "action_mode", "contacted"])
+    return uploaded_portfolio, uploaded_trail, uploaded_payment, []
+
+
+demo_pill = "● DEMO MODE · PRIVACY-FIRST"
+
 st.markdown("""
 <div class="brandbar">
   <div class="brand"><div class="brandmark">↗</div><div><div class="brandname">CollectionOS</div><div class="brandtag">Performance intelligence for collection teams</div></div></div>
-  <div class="pill">● DEMO MODE · SYNTHETIC DATA</div>
+  <div class="pill">{demo_pill}</div>
 </div>
 <div class="hero">
   <h1>Collection performance, made clear.</h1>
@@ -104,11 +148,30 @@ st.markdown("""
 
 with st.sidebar:
     st.markdown("### Control center")
-    st.caption("Explore the synthetic portfolio")
-    selected_clients = st.multiselect("Client", CLIENTS, default=CLIENTS)
-    selected_bucket = st.multiselect("Bucket", BUCKETS, default=BUCKETS)
+    st.caption("Explore the portfolio safely")
+    data_mode = st.radio("Data mode", ["Synthetic demo", "Try with your CSV"], horizontal=False)
+    if data_mode == "Try with your CSV":
+        st.info("File hanya diproses di session ini dan tidak disimpan oleh demo.")
+        portfolio_upload = st.file_uploader("Portfolio CSV", type="csv", key="portfolio_upload")
+        payment_upload = st.file_uploader("Payment CSV (optional)", type="csv", key="payment_upload")
+        uploaded_portfolio, uploaded_trail, uploaded_payments, upload_errors = normalize_uploaded_data(
+            portfolio_upload, payment_upload
+        )
+        if upload_errors:
+            for error in upload_errors:
+                st.error(error)
+        elif uploaded_portfolio is not None:
+            portfolio, trail, payments = uploaded_portfolio, uploaded_trail, uploaded_payments
+            st.success(f"{len(portfolio):,} account siap dianalisis")
+    available_clients = sorted(portfolio["client_name"].dropna().unique().tolist())
+    available_buckets = [bucket for bucket in BUCKETS if bucket in set(portfolio["bucket"].dropna())]
+    selected_clients = st.multiselect("Client", available_clients, default=available_clients)
+    selected_bucket = st.multiselect("Bucket", available_buckets, default=available_buckets)
     st.divider()
-    st.caption("Data dibuat otomatis dan tidak berasal dari institusi nyata.")
+    if data_mode == "Synthetic demo":
+        st.caption("Data dibuat otomatis dan tidak berasal dari institusi nyata.")
+    else:
+        st.caption("Privacy-first preview · no persistent storage")
 
 filtered = portfolio[portfolio["client_name"].isin(selected_clients) & portfolio["bucket"].isin(selected_bucket)].copy()
 filtered_accounts = set(filtered["account_id"])
@@ -183,6 +246,13 @@ with tab3:
     for col, (label, value) in zip(cols, summary.items()):
         col.markdown(kpi_card(label, f"{int(value):,}", "records"), unsafe_allow_html=True)
     st.dataframe(recon.sort_values("variance", ascending=False), width="stretch")
+    st.download_button(
+        "Download reconciliation report",
+        recon.to_csv(index=False),
+        "collectionos_reconciliation_report.csv",
+        "text/csv",
+        key="download_reconciliation",
+    )
 
 with tab4:
     st.markdown('<div class="section-title">Synthetic Data Preview</div>', unsafe_allow_html=True)
