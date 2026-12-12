@@ -134,7 +134,7 @@ def normalize_uploaded_data(uploaded_portfolio, uploaded_payment):
 
 demo_pill = "● DEMO MODE · PRIVACY-FIRST"
 
-st.markdown("""
+st.markdown(f"""
 <div class="brandbar">
   <div class="brand"><div class="brandmark">↗</div><div><div class="brandname">CollectionOS</div><div class="brandtag">Performance intelligence for collection teams</div></div></div>
   <div class="pill">{demo_pill}</div>
