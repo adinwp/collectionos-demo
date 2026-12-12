@@ -18,6 +18,8 @@ st.markdown("""
     [data-testid="stSidebarCollapsedControl"] { z-index:1000; }
     [data-testid="stSidebarCollapsedControl"] button { background:#3157d5 !important; border:0 !important; border-radius:10px !important; color:white !important; opacity:1 !important; box-shadow:0 6px 16px rgba(49,87,213,.22); }
     [data-testid="stSidebarCollapsedControl"] button svg { fill:white !important; stroke:white !important; color:white !important; opacity:1 !important; }
+    button[aria-label="Expand sidebar"] { background:#3157d5 !important; border:0 !important; border-radius:10px !important; color:white !important; opacity:1 !important; box-shadow:0 6px 16px rgba(49,87,213,.22); }
+    button[aria-label="Expand sidebar"] svg { fill:white !important; stroke:white !important; color:white !important; opacity:1 !important; }
     .block-container { max-width:1440px; padding:2rem 3rem 4rem; }
     .brandbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.75rem; }
     .brand { display:flex; align-items:center; gap:12px; }
