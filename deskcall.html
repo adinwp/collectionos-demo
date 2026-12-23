@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CollectionOS — Deskcall Workspace (/deskcall)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+  <!-- Top Navbar -->
+  <header class="bg-indigo-800 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center font-bold text-lg">CO</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">CollectionOS — Deskcall Workspace</h1>
+          <p class="text-[11px] text-indigo-200">Fase 1: Hybrid Click-to-Dial • Ready for Fase 2 Cloud Telephony</p>
+        </div>
+      </div>
+
+      <!-- View Switcher -->
+      <div class="flex bg-indigo-950/60 p-1 rounded-xl text-xs font-semibold">
+        <button id="btn-agent-view" onclick="switchView('agent')" class="px-4 py-1.5 rounded-lg bg-white text-indigo-900 shadow transition">
+          Agent View (Sari)
+        </button>
+        <button id="btn-spv-view" onclick="switchView('spv')" class="px-4 py-1.5 rounded-lg text-indigo-200 hover:text-white transition">
+          SPV Monitoring
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- ==================== AGENT DESKCALL VIEW ==================== -->
+    <section id="agent-view" class="space-y-5">
+      <!-- KPI Cards Agent -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Total Assigned</p>
+          <p id="agent-kpi-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Called / Actioned</p>
+          <p id="agent-kpi-called" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Connected</p>
+          <p id="agent-kpi-connected" class="text-2xl font-bold text-indigo-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">PTP Count</p>
+          <p id="agent-kpi-ptp" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm col-span-2 md:col-span-1">
+          <p class="text-xs text-slate-500">Total PTP Amount</p>
+          <p id="agent-kpi-amount" class="text-xl font-bold text-emerald-700 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Filter & Queue Header -->
+      <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div class="p-4 border-b flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-slate-800">Antrian Alokasi Tugas Harian</h2>
+            <p class="text-xs text-slate-500">Diurutkan otomatis berdasarkan prioritas DPD &amp; tanggal PTP terdekat</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-full bg-indigo-600 text-white font-medium">Semua</button>
+            <button onclick="setFilter('pending')" data-filter="pending" class="filter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium">Pending</button>
+            <button onclick="setFilter('in_progress')" data-filter="in_progress" class="filter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium">Follow Up</button>
+            <button onclick="setFilter('ptp')" data-filter="ptp" class="filter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium">PTP</button>
+            <button onclick="setFilter('paid')" data-filter="paid" class="filter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium">Paid</button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+              <tr>
+                <th class="px-4 py-3">Nasabah</th>
+                <th class="px-4 py-3">No. Telepon</th>
+                <th class="px-4 py-3 text-center">DPD</th>
+                <th class="px-4 py-3 text-right">Outstanding</th>
+                <th class="px-4 py-3 text-right">Angsuran</th>
+                <th class="px-4 py-3 text-center">Status</th>
+                <th class="px-4 py-3">Disposition Terakhir</th>
+                <th class="px-4 py-3 text-right">Aksi (Click-to-Dial)</th>
+              </tr>
+            </thead>
+            <tbody id="agent-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SPV MONITORING VIEW ==================== -->
+    <section id="spv-view" class="space-y-5 hidden">
+      <!-- KPI Team -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Team Assigned</p>
+          <p id="spv-kpi-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Total Called</p>
+          <p id="spv-kpi-called" class="text-2xl font-bold text-blue-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Contacted Rate</p>
+          <p id="spv-kpi-rate" class="text-2xl font-bold text-indigo-600 mt-1">0%</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm">
+          <p class="text-xs text-slate-500">Team PTP Count</p>
+          <p id="spv-kpi-ptp" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border shadow-sm col-span-2 md:col-span-1">
+          <p class="text-xs text-slate-500">Team PTP Amount</p>
+          <p id="spv-kpi-amount" class="text-xl font-bold text-emerald-700 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Agent Productivity Table -->
+      <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div class="p-4 border-b">
+          <h2 class="font-bold text-slate-800">Produktivitas Agent Hari Ini (Unified Funnel)</h2>
+          <p class="text-xs text-slate-500">Otomatis tersinkronisasi dari submit form disposition di Agent View</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+              <tr>
+                <th class="px-4 py-3">Agent</th>
+                <th class="px-4 py-3 text-center">Assigned</th>
+                <th class="px-4 py-3 text-center">Actioned</th>
+                <th class="px-4 py-3 text-center">Connected</th>
+                <th class="px-4 py-3 text-center">PTP Count</th>
+                <th class="px-4 py-3 text-right">PTP Amount</th>
+                <th class="px-4 py-3 text-right">Paid Amount</th>
+              </tr>
+            </thead>
+            <tbody id="spv-agent-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Activity Log & Phase 2 Telephony Preview -->
+      <div class="bg-white rounded-xl border shadow-sm overflow-hidden">
+        <div class="p-4 border-b flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-slate-800">Live Activity Log &amp; Recording Audit</h2>
+            <p class="text-xs text-slate-500">Riwayat panggilan terbaru dari seluruh agent Deskcall</p>
+          </div>
+          <span class="text-[11px] bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-semibold">
+            Fase 2: Auto-Recording via Webhook Vendor
+          </span>
+        </div>
+        <div id="spv-log-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL DISPOSITION / PTP ==================== -->
+  <div id="disp-modal" class="fixed inset-0 bg-black/50 z-30 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-indigo-800 text-white px-5 py-4 flex justify-between items-start">
+        <div>
+          <h3 id="modal-cust-name" class="font-bold text-base">Nama Nasabah</h3>
+          <p id="modal-cust-meta" class="text-xs text-indigo-200 mt-0.5">Loan ID • DPD • Outstanding</p>
+        </div>
+        <button onclick="closeModal()" class="text-indigo-200 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Quick Dial Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <a id="modal-call-link" href="#" class="flex items-center justify-center gap-2 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700">
+            📞 Dial Nomor (tel:)
+          </a>
+          <a id="modal-wa-link" href="#" target="_blank" class="flex items-center justify-center gap-2 py-2 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700">
+            💬 Kirim Pengingat WA
+          </a>
+        </div>
+
+        <!-- Disposition Select -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Hasil Panggilan (Disposition) *</label>
+          <select id="disp-select" onchange="toggleExtraFields()" class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+            <option value="">-- Pilih Hasil Panggilan --</option>
+            <option value="Connected - PTP">Connected - PTP (Janji Bayar)</option>
+            <option value="Connected - Paid">Connected - Sudah Bayar</option>
+            <option value="Connected - Refused">Connected - Menolak / Keberatan</option>
+            <option value="No Answer">No Answer / Tidak Diangkat</option>
+            <option value="Busy">Busy / Sibuk</option>
+            <option value="Wrong Number">Wrong Number / Salah Sambung</option>
+          </select>
+        </div>
+
+        <!-- Conditional PTP Fields -->
+        <div id="ptp-fields" class="hidden grid grid-cols-2 gap-3 bg-emerald-50 p-3 rounded-xl border border-emerald-200">
+          <div>
+            <label class="text-[11px] font-semibold text-emerald-800">Tanggal Janji Bayar</label>
+            <input type="date" id="disp-ptp-date" class="w-full mt-1 border border-emerald-300 rounded-lg p-2 text-xs bg-white" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-emerald-800">Nominal PTP (Rp)</label>
+            <input type="number" id="disp-ptp-amount" class="w-full mt-1 border border-emerald-300 rounded-lg p-2 text-xs bg-white" />
+          </div>
+        </div>
+
+        <!-- Conditional Paid Field -->
+        <div id="paid-fields" class="hidden bg-blue-50 p-3 rounded-xl border border-blue-200">
+          <label class="text-[11px] font-semibold text-blue-800">Nominal Terbayar (Rp)</label>
+          <input type="number" id="disp-paid-amount" class="w-full mt-1 border border-blue-300 rounded-lg p-2 text-xs bg-white" />
+        </div>
+
+        <!-- Notes -->
+        <div class="space-y-1">
+          <label class="text-xs font-semibold text-slate-700">Catatan Panggilan</label>
+          <textarea id="disp-notes" rows="3" placeholder="Tulis hasil pembicaraan dengan nasabah..." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        </div>
+
+        <!-- Phase 2 Preview -->
+        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-lg p-2.5 text-[11px] text-slate-500 flex items-center justify-between">
+          <span>🎙️ <strong>Recording URL:</strong> Otomatis terisi saat integrasi Webhook Cloud Telephony (Fase 2)</span>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200">Batal</button>
+          <button onclick="saveDisposition()" class="px-5 py-2 text-xs font-semibold text-white bg-indigo-700 rounded-lg hover:bg-indigo-800">Simpan Log Panggilan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data Dummy selaras dengan 03_seed.sql
+    const CURRENT_AGENT = 'Sari Puspita';
+
+    const assignments = [
+      { id: 1, loan: 'LN-2026-0001', agent: 'Sari Puspita', name: 'Hendra Wijaya', phone: '6281234567801', dpd: 24, outstanding: 2450000, installment: 650000, status: 'ptp', disposition: 'Connected - PTP', contacted: true, ptpAmount: 650000, paidAmount: 0, notes: 'Janji bayar tgl 25 saat gajian.' },
+      { id: 2, loan: 'LN-2026-0002', agent: 'Sari Puspita', name: 'Siti Rahmawati', phone: '6281234567802', dpd: 15, outstanding: 1150000, installment: 400000, status: 'in_progress', disposition: 'No Answer', contacted: false, ptpAmount: 0, paidAmount: 0, notes: 'Tidak diangkat, sudah kirim WA.' },
+      { id: 3, loan: 'LN-2026-0004', agent: 'Sari Puspita', name: 'Dewi Lestari', phone: '6281234567804', dpd: 7, outstanding: 850000, installment: 300000, status: 'paid', disposition: 'Connected - Paid', contacted: true, ptpAmount: 0, paidAmount: 300000, notes: 'Sudah transfer via VA.' },
+      { id: 4, loan: 'LN-2026-0005', agent: 'Sari Puspita', name: 'Rudi Hartono', phone: '6281234567805', dpd: 52, outstanding: 5600000, installment: 1200000, status: 'pending', disposition: '-', contacted: false, ptpAmount: 0, paidAmount: 0, notes: '' },
+      { id: 5, loan: 'LN-2026-0007', agent: 'Sari Puspita', name: 'Fajar Nugroho', phone: '6281234567807', dpd: 67, outstanding: 7300000, installment: 1500000, status: 'pending', disposition: '-', contacted: false, ptpAmount: 0, paidAmount: 0, notes: '' },
+      // Agent 2 (tampil di SPV View)
+      { id: 6, loan: 'LN-2026-0006', agent: 'Rina Marlina', name: 'Nadia Kusuma', phone: '6281234567806', dpd: 12, outstanding: 1800000, installment: 500000, status: 'in_progress', disposition: 'Connected - Refused', contacted: true, ptpAmount: 0, paidAmount: 0, notes: 'Minta keringanan denda.' },
+      { id: 7, loan: 'LN-2026-0008', agent: 'Rina Marlina', name: 'Lina Marlina', phone: '6281234567808', dpd: 19, outstanding: 1450000, installment: 450000, status: 'pending', disposition: '-', contacted: false, ptpAmount: 0, paidAmount: 0, notes: '' }
+    ];
+
+    const activityLogs = [
+      { time: '09:15', agent: 'Sari Puspita', name: 'Hendra Wijaya', disposition: 'Connected - PTP', notes: 'Janji bayar tgl 25 saat gajian.', hasRecording: true },
+      { time: '10:02', agent: 'Sari Puspita', name: 'Siti Rahmawati', disposition: 'No Answer', notes: 'Tidak diangkat, sudah kirim WA.', hasRecording: false },
+      { time: '10:40', agent: 'Rina Marlina', name: 'Nadia Kusuma', disposition: 'Connected - Refused', notes: 'Minta keringanan denda.', hasRecording: true },
+      { time: '11:10', agent: 'Sari Puspita', name: 'Dewi Lestari', disposition: 'Connected - Paid', notes: 'Sudah transfer via VA.', hasRecording: true }
+    ];
+
+    let activeFilter = 'ALL';
+    let selectedId = null;
+
+    function formatRp(n) {
+      return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function statusBadge(status) {
+      const map = {
+        pending: 'bg-slate-100 text-slate-600',
+        in_progress: 'bg-blue-100 text-blue-700',
+        ptp: 'bg-emerald-100 text-emerald-700',
+        paid: 'bg-indigo-100 text-indigo-700'
+      };
+      const label = {
+        pending: 'Pending',
+        in_progress: 'Follow Up',
+        ptp: 'PTP',
+        paid: 'Paid'
+      };
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${map[status] || map.pending}">${label[status] || status}</span>`;
+    }
+
+    function switchView(view) {
+      const isAgent = view === 'agent';
+      document.getElementById('agent-view').classList.toggle('hidden', !isAgent);
+      document.getElementById('spv-view').classList.toggle('hidden', isAgent);
+      document.getElementById('btn-agent-view').className = isAgent
+        ? 'px-4 py-1.5 rounded-lg bg-white text-indigo-900 shadow transition'
+        : 'px-4 py-1.5 rounded-lg text-indigo-200 hover:text-white transition';
+      document.getElementById('btn-spv-view').className = !isAgent
+        ? 'px-4 py-1.5 rounded-lg bg-white text-indigo-900 shadow transition'
+        : 'px-4 py-1.5 rounded-lg text-indigo-200 hover:text-white transition';
+      renderAll();
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.className = btn.dataset.filter === f
+          ? 'filter-btn px-3 py-1.5 rounded-full bg-indigo-600 text-white font-medium'
+          : 'filter-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium';
+      });
+      renderAgentView();
+    }
+
+    function renderAgentView() {
+      const myTasks = assignments.filter(a => a.agent === CURRENT_AGENT);
+      const called = myTasks.filter(a => a.status !== 'pending').length;
+      const connected = myTasks.filter(a => a.contacted).length;
+      const ptpTasks = myTasks.filter(a => a.status === 'ptp');
+      const ptpAmount = ptpTasks.reduce((s, a) => s + a.ptpAmount, 0);
+
+      document.getElementById('agent-kpi-total').innerText = myTasks.length;
+      document.getElementById('agent-kpi-called').innerText = called;
+      document.getElementById('agent-kpi-connected').innerText = connected;
+      document.getElementById('agent-kpi-ptp').innerText = ptpTasks.length;
+      document.getElementById('agent-kpi-amount').innerText = formatRp(ptpAmount);
+
+      const tbody = document.getElementById('agent-table-body');
+      tbody.innerHTML = '';
+
+      myTasks
+        .filter(a => activeFilter === 'ALL' || a.status === activeFilter)
+        .sort((a, b) => b.dpd - a.dpd)
+        .forEach(a => {
+          tbody.innerHTML += `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="px-4 py-3">
+                <p class="font-semibold text-slate-800">${a.name}</p>
+                <p class="text-[11px] text-slate-400">${a.loan}</p>
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-600">+${a.phone}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold text-xs">${a.dpd}</span>
+              </td>
+              <td class="px-4 py-3 text-right text-xs font-medium">${formatRp(a.outstanding)}</td>
+              <td class="px-4 py-3 text-right text-xs text-slate-600">${formatRp(a.installment)}</td>
+              <td class="px-4 py-3 text-center">${statusBadge(a.status)}</td>
+              <td class="px-4 py-3 text-xs text-slate-600">
+                <p class="font-medium">${a.disposition}</p>
+                ${a.notes ? `<p class="text-[11px] text-slate-400 truncate max-w-[180px]">${a.notes}</p>` : ''}
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                <a href="tel:+${a.phone}" onclick="openModal(${a.id})" class="inline-block px-2.5 py-1.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold hover:bg-blue-100">📞 Call</a>
+                <a href="https://wa.me/${a.phone}?text=Halo%20${encodeURIComponent(a.name)},%20kami%20dari%20tim%20collection%20mengingatkan%20angsuran%20sebesar%20${encodeURIComponent(formatRp(a.installment))}." target="_blank" class="inline-block px-2.5 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold hover:bg-emerald-100">💬 WA</a>
+                <button onclick="openModal(${a.id})" class="px-2.5 py-1.5 bg-indigo-700 text-white rounded-lg text-xs font-semibold hover:bg-indigo-800">Isi Hasil</button>
+              </td>
+            </tr>
+          `;
+        });
+    }
+
+    function renderSpvView() {
+      const total = assignments.length;
+      const called = assignments.filter(a => a.status !== 'pending').length;
+      const connected = assignments.filter(a => a.contacted).length;
+      const ptpTasks = assignments.filter(a => a.status === 'ptp');
+      const ptpAmount = ptpTasks.reduce((s, a) => s + a.ptpAmount, 0);
+      const rate = called > 0 ? Math.round((connected / called) * 100) : 0;
+
+      document.getElementById('spv-kpi-total').innerText = total;
+      document.getElementById('spv-kpi-called').innerText = called;
+      document.getElementById('spv-kpi-rate').innerText = rate + '%';
+      document.getElementById('spv-kpi-ptp').innerText = ptpTasks.length;
+      document.getElementById('spv-kpi-amount').innerText = formatRp(ptpAmount);
+
+      const agents = [...new Set(assignments.map(a => a.agent))];
+      const agentBody = document.getElementById('spv-agent-body');
+      agentBody.innerHTML = '';
+
+      agents.forEach(name => {
+        const list = assignments.filter(a => a.agent === name);
+        const aCalled = list.filter(a => a.status !== 'pending').length;
+        const aConn = list.filter(a => a.contacted).length;
+        const aPtp = list.filter(a => a.status === 'ptp').length;
+        const aPtpAmt = list.reduce((s, a) => s + a.ptpAmount, 0);
+        const aPaidAmt = list.reduce((s, a) => s + a.paidAmount, 0);
+
+        agentBody.innerHTML += `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold text-slate-800">${name}</td>
+            <td class="px-4 py-3 text-center">${list.length}</td>
+            <td class="px-4 py-3 text-center text-blue-600 font-semibold">${aCalled}</td>
+            <td class="px-4 py-3 text-center text-indigo-600 font-semibold">${aConn}</td>
+            <td class="px-4 py-3 text-center text-emerald-600 font-semibold">${aPtp}</td>
+            <td class="px-4 py-3 text-right font-medium text-emerald-700">${formatRp(aPtpAmt)}</td>
+            <td class="px-4 py-3 text-right font-medium text-indigo-700">${formatRp(aPaidAmt)}</td>
+          </tr>
+        `;
+      });
+
+      const logList = document.getElementById('spv-log-list');
+      logList.innerHTML = '';
+      activityLogs.slice().reverse().forEach(l => {
+        logList.innerHTML += `
+          <div class="p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <p class="font-semibold text-slate-800">${l.agent} → ${l.name} <span class="ml-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">${l.disposition}</span></p>
+              <p class="text-slate-500 mt-0.5">${l.time} WIB • ${l.notes || 'Tanpa catatan'}</p>
+            </div>
+            <div>
+              ${l.hasRecording
+                ? `<span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-medium">🎧 Audio Recording (Fase 2)</span>`
+                : `<span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-400">No Recording</span>`}
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openModal(id) {
+      selectedId = id;
+      const a = assignments.find(x => x.id === id);
+      document.getElementById('modal-cust-name').innerText = a.name;
+      document.getElementById('modal-cust-meta').innerText = `${a.loan} • DPD ${a.dpd} • Outstanding ${formatRp(a.outstanding)}`;
+      document.getElementById('modal-call-link').href = `tel:+${a.phone}`;
+      document.getElementById('modal-wa-link').href = `https://wa.me/${a.phone}?text=Halo%20${encodeURIComponent(a.name)},%20kami%20dari%20tim%20collection.`;
+      document.getElementById('disp-select').value = a.disposition !== '-' ? a.disposition : '';
+      document.getElementById('disp-ptp-amount').value = a.ptpAmount || a.installment;
+      document.getElementById('disp-paid-amount').value = a.paidAmount || a.installment;
+      document.getElementById('disp-notes').value = a.notes || '';
+      toggleExtraFields();
+      const modal = document.getElementById('disp-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('disp-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleExtraFields() {
+      const val = document.getElementById('disp-select').value;
+      document.getElementById('ptp-fields').classList.toggle('hidden', val !== 'Connected - PTP');
+      document.getElementById('paid-fields').classList.toggle('hidden', val !== 'Connected - Paid');
+    }
+
+    function saveDisposition() {
+      const val = document.getElementById('disp-select').value;
+      if (!val) return alert('Pilih Hasil Panggilan terlebih dahulu!');
+
+      const a = assignments.find(x => x.id === selectedId);
+      const notes = document.getElementById('disp-notes').value;
+      a.disposition = val;
+      a.notes = notes;
+      a.contacted = val.startsWith('Connected');
+
+      if (val === 'Connected - PTP') {
+        a.status = 'ptp';
+        a.ptpAmount = Number(document.getElementById('disp-ptp-amount').value || 0);
+      } else if (val === 'Connected - Paid') {
+        a.status = 'paid';
+        a.paidAmount = Number(document.getElementById('disp-paid-amount').value || 0);
+      } else {
+        a.status = 'in_progress';
+      }
+
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 5);
+      activityLogs.push({
+        time: timeStr,
+        agent: a.agent,
+        name: a.name,
+        disposition: val,
+        notes,
+        hasRecording: a.contacted
+      });
+
+      closeModal();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderAgentView();
+      renderSpvView();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>

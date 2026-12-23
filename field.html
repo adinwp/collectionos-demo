@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CollectionOS — Field Collector (/field)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-800 flex justify-center min-h-screen">
+  <!-- Mobile Frame -->
+  <div class="w-full max-w-md bg-slate-50 min-h-screen flex flex-col shadow-2xl relative">
+    <!-- Header -->
+    <header class="bg-indigo-700 text-white p-4 sticky top-0 z-20">
+      <div class="flex justify-between items-center">
+        <div>
+          <p class="text-xs text-indigo-200">CollectionOS • Field App</p>
+          <h1 class="text-lg font-bold">Halo, Budi (FC)</h1>
+        </div>
+        <span class="text-xs bg-indigo-500/60 px-2.5 py-1 rounded-full">Area: Tangerang</span>
+      </div>
+      <!-- KPI Mini -->
+      <div class="grid grid-cols-3 gap-2 mt-3 text-center">
+        <div class="bg-white/15 rounded-lg p-2">
+          <p class="text-lg font-bold" id="kpi-total">3</p>
+          <p class="text-[11px] text-indigo-100">Tugas</p>
+        </div>
+        <div class="bg-white/15 rounded-lg p-2">
+          <p class="text-lg font-bold" id="kpi-visited">0</p>
+          <p class="text-[11px] text-indigo-100">Dikunjungi</p>
+        </div>
+        <div class="bg-white/15 rounded-lg p-2">
+          <p class="text-lg font-bold" id="kpi-ptp">0</p>
+          <p class="text-[11px] text-indigo-100">PTP / Bayar</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Filter Area -->
+    <div class="p-3 bg-white border-b flex gap-2 overflow-x-auto text-xs">
+      <button onclick="filterArea('ALL')" class="area-btn px-3 py-1.5 rounded-full bg-indigo-600 text-white font-medium" data-area="ALL">Semua</button>
+      <button onclick="filterArea('Ciledug')" class="area-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium" data-area="Ciledug">Ciledug</button>
+      <button onclick="filterArea('Cipondoh')" class="area-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium" data-area="Cipondoh">Cipondoh</button>
+    </div>
+
+    <!-- Main Content: List Tugas -->
+    <main id="task-list" class="p-3 space-y-3 flex-1 pb-24"></main>
+
+    <!-- Tab Riwayat (Hidden by default) -->
+    <main id="history-list" class="p-3 space-y-3 flex-1 pb-24 hidden"></main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t flex justify-around py-2 text-xs z-20">
+      <button onclick="switchTab('tasks')" id="tab-tasks" class="flex flex-col items-center text-indigo-700 font-semibold">
+        <span>📋</span><span>Tugas</span>
+      </button>
+      <button onclick="switchTab('history')" id="tab-history" class="flex flex-col items-center text-slate-400">
+        <span>✅</span><span>Riwayat</span>
+      </button>
+    </nav>
+
+    <!-- Modal Kunjungan & Form HV -->
+    <div id="visit-modal" class="fixed inset-0 bg-black/60 z-30 hidden flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-md rounded-t-2xl sm:rounded-2xl p-4 max-h-[90vh] overflow-y-auto space-y-4">
+        <div class="flex justify-between items-start border-b pb-2">
+          <div>
+            <h2 id="modal-name" class="font-bold text-base">Nama Nasabah</h2>
+            <p id="modal-meta" class="text-xs text-slate-500">DPD • Tagihan</p>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 text-xl leading-none">&times;</button>
+        </div>
+
+        <!-- Step 1: Check-in GPS -->
+        <div class="bg-slate-50 p-3 rounded-xl border">
+          <div class="flex justify-between items-center">
+            <div>
+              <p class="text-xs font-semibold text-slate-700">1. Check-in GPS Lokasi</p>
+              <p id="gps-status" class="text-[11px] text-slate-500 mt-0.5">Belum check-in</p>
+            </div>
+            <button onclick="simulateGPS()" class="px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-lg font-medium hover:bg-emerald-700">
+              📍 Check-in
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Bukti Foto -->
+        <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
+          <p class="text-xs font-semibold text-slate-700">2. Bukti Foto Kunjungan</p>
+          <div class="flex gap-2">
+            <label class="px-3 py-1.5 bg-indigo-600 text-white text-xs rounded-lg cursor-pointer font-medium">
+              📷 Upload Foto
+              <input type="file" accept="image/*" class="hidden" onchange="previewPhoto(event)" />
+            </label>
+            <button onclick="simulatePhoto()" class="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs rounded-lg font-medium">
+              Simulasi Foto
+            </button>
+          </div>
+          <img id="photo-preview" class="hidden w-full h-32 object-cover rounded-lg border mt-2" />
+        </div>
+
+        <!-- Step 3: Form Hasil HV -->
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-slate-700">3. Hasil Kunjungan (HV)</p>
+          <select id="hv-result" onchange="togglePTPFields()" class="w-full border rounded-lg p-2 text-sm">
+            <option value="">-- Pilih Hasil --</option>
+            <option value="Bertemu - Bayar">Bertemu - Bayar</option>
+            <option value="Bertemu - PTP">Bertemu - PTP (Janji Bayar)</option>
+            <option value="Bertemu - Menolak">Bertemu - Menolak</option>
+            <option value="Tidak Ditemui">Tidak Ditemui / Rumah Kosong</option>
+            <option value="Pindah Alamat">Pindah Alamat</option>
+          </select>
+
+          <div id="ptp-fields" class="hidden grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] text-slate-500">Tanggal PTP</label>
+              <input type="date" id="ptp-date" class="w-full border rounded-lg p-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-500">Nominal (Rp)</label>
+              <input type="number" id="ptp-amount" placeholder="500000" class="w-full border rounded-lg p-1.5 text-xs" />
+            </div>
+          </div>
+
+          <textarea id="hv-notes" rows="2" placeholder="Catatan lapangan (kondisi rumah, info keluarga, dll)..." class="w-full border rounded-lg p-2 text-xs"></textarea>
+        </div>
+
+        <button onclick="submitHV()" class="w-full py-2.5 bg-indigo-700 text-white rounded-xl font-semibold text-sm hover:bg-indigo-800">
+          Simpan Laporan Kunjungan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tasks = [
+      { id: 1, name: "Hendra Wijaya", phone: "6281234567890", dpd: 24, outstanding: 2450000, area: "Ciledug", address: "Jl. Hos Cokroaminoto No. 12, Ciledug", lat: -6.2383, lng: 106.7119, status: "pending", log: null },
+      { id: 2, name: "Siti Rahmawati", phone: "6281298765432", dpd: 15, outstanding: 1150000, area: "Cipondoh", address: "Perum Poris Indah Blok B3/10, Cipondoh", lat: -6.1783, lng: 106.6789, status: "pending", log: null },
+      { id: 3, name: "Agus Pratama", phone: "6281355554444", dpd: 38, outstanding: 4200000, area: "Ciledug", address: "Jl. Raden Fatah No. 45, Sudimara", lat: -6.2451, lng: 106.7052, status: "pending", log: null }
+    ];
+
+    let activeFilter = 'ALL';
+    let selectedTaskId = null;
+    let currentGPS = null;
+    let currentPhoto = null;
+
+    function formatRp(num) {
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    function render() {
+      const listEl = document.getElementById('task-list');
+      const histEl = document.getElementById('history-list');
+      listEl.innerHTML = '';
+      histEl.innerHTML = '';
+
+      let visited = 0, ptp = 0;
+
+      tasks.forEach(t => {
+        if (t.status !== 'pending') visited++;
+        if (t.log && (t.log.result.includes('PTP') || t.log.result.includes('Bayar'))) ptp++;
+
+        if (activeFilter !== 'ALL' && t.area !== activeFilter) return;
+
+        const badge = t.status === 'pending'
+          ? `<span class="text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">DPD ${t.dpd}</span>`
+          : `<span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">${t.log.result}</span>`;
+
+        const card = `
+          <div class="bg-white rounded-xl p-3.5 shadow-sm border space-y-2.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <h3 class="font-bold text-slate-800">${t.name}</h3>
+                <p class="text-xs text-slate-500">${t.area} • ${formatRp(t.outstanding)}</p>
+              </div>
+              ${badge}
+            </div>
+            <p class="text-xs text-slate-600">📍 ${t.address}</p>
+            <div class="grid grid-cols-3 gap-1.5 text-xs">
+              <a href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}" target="_blank" class="text-center py-1.5 bg-blue-50 text-blue-700 rounded-lg font-medium border border-blue-100">🗺️ Rute</a>
+              <a href="tel:+${t.phone}" class="text-center py-1.5 bg-slate-50 text-slate-700 rounded-lg font-medium border">📞 Call</a>
+              <a href="https://wa.me/${t.phone}?text=Halo%20${encodeURIComponent(t.name)},%20kami%20dari%20tim%20collection..." target="_blank" class="text-center py-1.5 bg-emerald-50 text-emerald-700 rounded-lg font-medium border border-emerald-100">💬 WA</a>
+            </div>
+            <button onclick="openModal(${t.id})" class="w-full py-2 bg-indigo-600 text-white rounded-lg text-xs font-semibold hover:bg-indigo-700">
+              ${t.status === 'pending' ? 'Check-in & Isi Hasil HV' : 'Update Laporan HV'}
+            </button>
+          </div>
+        `;
+        listEl.innerHTML += card;
+
+        if (t.log) {
+          histEl.innerHTML += `
+            <div class="bg-white rounded-xl p-3 shadow-sm border text-xs space-y-1">
+              <div class="flex justify-between font-bold">
+                <span>${t.name}</span>
+                <span class="text-emerald-700">${t.log.result}</span>
+              </div>
+              <p class="text-slate-500">GPS: ${t.log.gps || '-'}</p>
+              <p class="text-slate-600">${t.log.notes || 'Tidak ada catatan'}</p>
+            </div>
+          `;
+        }
+      });
+
+      if (!histEl.innerHTML) {
+        histEl.innerHTML = `<p class="text-center text-xs text-slate-400 mt-10">Belum ada kunjungan selesai hari ini.</p>`;
+      }
+
+      document.getElementById('kpi-total').innerText = tasks.length;
+      document.getElementById('kpi-visited').innerText = visited;
+      document.getElementById('kpi-ptp').innerText = ptp;
+    }
+
+    function filterArea(area) {
+      activeFilter = area;
+      document.querySelectorAll('.area-btn').forEach(b => {
+        b.className = b.dataset.area === area
+          ? 'area-btn px-3 py-1.5 rounded-full bg-indigo-600 text-white font-medium'
+          : 'area-btn px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 font-medium';
+      });
+      render();
+    }
+
+    function switchTab(tab) {
+      const isTask = tab === 'tasks';
+      document.getElementById('task-list').classList.toggle('hidden', !isTask);
+      document.getElementById('history-list').classList.toggle('hidden', isTask);
+      document.getElementById('tab-tasks').className = isTask ? 'flex flex-col items-center text-indigo-700 font-semibold' : 'flex flex-col items-center text-slate-400';
+      document.getElementById('tab-history').className = !isTask ? 'flex flex-col items-center text-indigo-700 font-semibold' : 'flex flex-col items-center text-slate-400';
+    }
+
+    function openModal(id) {
+      selectedTaskId = id;
+      const t = tasks.find(x => x.id === id);
+      currentGPS = null;
+      currentPhoto = null;
+      document.getElementById('modal-name').innerText = t.name;
+      document.getElementById('modal-meta').innerText = `DPD ${t.dpd} • ${formatRp(t.outstanding)} • ${t.area}`;
+      document.getElementById('gps-status').innerText = 'Belum check-in';
+      document.getElementById('photo-preview').classList.add('hidden');
+      document.getElementById('hv-result').value = '';
+      document.getElementById('hv-notes').value = '';
+      document.getElementById('ptp-fields').classList.add('hidden');
+      document.getElementById('visit-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('visit-modal').classList.add('hidden');
+    }
+
+    function simulateGPS() {
+      const t = tasks.find(x => x.id === selectedTaskId);
+      const now = new Date().toLocaleTimeString('id-ID');
+      currentGPS = `${t.lat}, ${t.lng} (${now})`;
+      document.getElementById('gps-status').innerHTML = `<span class="text-emerald-700 font-medium">✅ Terverifikasi: ${currentGPS}</span>`;
+    }
+
+    function previewPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        currentPhoto = ev.target.result;
+        const img = document.getElementById('photo-preview');
+        img.src = currentPhoto;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function simulatePhoto() {
+      const img = document.getElementById('photo-preview');
+      img.src = 'https://placehold.co/600x300/e2e8f0/475569?text=Bukti+Foto+Kunjungan+HV';
+      img.classList.remove('hidden');
+      currentPhoto = img.src;
+    }
+
+    function togglePTPFields() {
+      const val = document.getElementById('hv-result').value;
+      document.getElementById('ptp-fields').classList.toggle('hidden', val !== 'Bertemu - PTP');
+    }
+
+    function submitHV() {
+      const result = document.getElementById('hv-result').value;
+      if (!result) return alert('Pilih Hasil Kunjungan dulu bro!');
+      const t = tasks.find(x => x.id === selectedTaskId);
+      t.status = 'done';
+      t.log = {
+        result,
+        gps: currentGPS || 'Belum GPS',
+        notes: document.getElementById('hv-notes').value
+      };
+      closeModal();
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
